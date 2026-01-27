@@ -1620,22 +1620,18 @@ export function PlanningScenarioBuilder() {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="bg-white border-2 border-gray-800 rounded mb-4">
-        <div className="bg-gray-800 text-white p-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Planning Scenario Builder</h2>
-
+      <div className="bg-white rounded-2xl shadow-lg border border-gray-200 mb-6 overflow-hidden">
+      <div className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-4 flex items-center justify-between">
+        <h2 className="text-lg font-semibold tracking-wide">
+          Planning Scenario Builder
+        </h2>
           {/* Right section - Active Scenario Badge */}
           <div className="flex items-center gap-2">
-            <span className={`text-sm font-semibold px-3 py-1.5 rounded-full border ${
-              dbActiveScenario
-                ? 'text-emerald-700 bg-emerald-100 border-emerald-300'
-                : 'text-slate-300 bg-slate-700 border-slate-500'
-            }`}>
-              {dbActiveScenario
-                ? `Active Scenario: ${dbActiveScenario}`
-                : 'No Active Scenario'
-              }
-            </span>
+          <span className="flex items-center gap-2 text-sm font-medium bg-white/20 backdrop-blur px-4 py-1.5 rounded-full border border-white/30">
+          <span className="w-2 h-2 bg-emerald-400 rounded-full"></span>
+            Active Scenario: {dbActiveScenario}
+          </span>
+            <div className="relative">
             <button
               className="p-2 hover:bg-slate-700 rounded-full transition-colors"
               onClick={() => setShowSettingsPopup(true)}
@@ -1643,11 +1639,134 @@ export function PlanningScenarioBuilder() {
             >
               <Settings className="w-5 h-5 text-slate-300" />
             </button>
+
+            {/* Settings Popup - Active Scenario */}
+            {showSettingsPopup && (
+            <div className="absolute right-0 mt-3 z-50">
+              <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
+              {/* Top Accent */}
+              <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
+
+            {/* Header */}
+            <div className="px-6 pt-6 pb-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-2xl font-bold text-teal-700">
+                  Active Scenario
+                </h2>
+                <button
+                  onClick={() => setShowSettingsPopup(false)}
+                  className="text-gray-400 hover:text-gray-600"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <p className="text-sm text-gray-500 mt-1">
+                Select and activate a planning scenario
+              </p>
+            </div>
+
+            {/* Content */}
+            <div className="px-6 pb-6">
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Select Scenario to Activate
+              </label>
+
+              <div className="relative mb-6">
+                <select
+                  value={scenarioName}
+                  onChange={(e) => {
+                    const selectedName = e.target.value;
+                    setScenarioName(selectedName);
+                    // Find and select the scenario
+                    const scenario = savedScenarios.find(s => s.scenario_name === selectedName);
+                    if (scenario) {
+                      setSelectedScenarioId(scenario.id);
+                    }
+                  }}
+                  className="bg-white text-gray-800 w-full h-11 px-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="" disabled>
+                    -- Select a scenario --
+                  </option>
+                  {savedScenarios.map((scenario) => (
+                    <option key={scenario.id} value={scenario.scenario_name}>
+                      {scenario.scenario_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Current Active indicator */}
+              {dbActiveScenario && (
+                <div className="mb-4 text-sm text-gray-600">
+                  Current Active: <span className="font-semibold text-emerald-600">{dbActiveScenario}</span>
+                </div>
+              )}
+
+              {/* Set Active Button */}
+              <div className="flex justify-center">
+                <button
+                  onClick={async () => {
+                    if (!scenarioName.trim()) return;
+
+                    try {
+                      // 1. Deactivate all existing active scenarios in DB
+                      await supabase
+                        .from('scenario_active_state')
+                        .update({ isactive: false, updated_at: new Date().toISOString() })
+                        .eq('isactive', true);
+
+                      // 2. Activate the selected scenario in DB (upsert)
+                      const { error } = await supabase
+                        .from('scenario_active_state')
+                        .upsert({
+                          scenario_name: scenarioName,
+                          isactive: true,
+                          updated_at: new Date().toISOString(),
+                        }, { onConflict: 'scenario_name' });
+
+                      if (error) {
+                        console.error('Error setting active scenario:', error);
+                        alert('Failed to set active scenario');
+                        return;
+                      }
+
+                      console.log('[Scenario] Set active in DB:', scenarioName);
+                      setDbActiveScenario(scenarioName);
+                      setShowSettingsPopup(false);
+
+                      // Small delay to ensure DB transaction is committed before reload
+                      await new Promise(resolve => setTimeout(resolve, 500));
+
+                      // Reload the page to reflect the new active scenario
+                      window.location.hash = 'scenario-builder';
+                      window.location.reload();
+                    } catch (err) {
+                      console.error('Error setting active scenario:', err);
+                      alert('Failed to set active scenario');
+                    }
+                  }}
+                  disabled={!scenarioName.trim()}
+                  className={`px-8 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 ${
+                    !scenarioName.trim()
+                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white hover:from-teal-600 hover:to-emerald-600 shadow-lg'
+                  }`}
+                >
+                  <Play size={18} />
+                  Set Active
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+            </div>
           </div>
         </div>
 
         {/* Baseline Info Banner */}
-        <div className="bg-green-50 border-b-2 border-green-200 px-4 py-3">
+        <div className="mx-6 mt-6 mb-4 bg-blue-50 border border-blue-200 rounded-xl p-4 flex items-start gap-3">
           <div className="flex items-center gap-2">
             <span className="text-green-600 text-lg">✈️</span>
             <div>
@@ -1674,9 +1793,9 @@ export function PlanningScenarioBuilder() {
             </div>
           )}
 
-          <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-            <table className="w-full text-xs border-2 border-gray-800">
-              <thead className="sticky top-0 bg-purple-900 text-white z-10">
+          <div className="mx-6 mb-6 overflow-x-auto max-h-[420px] rounded-xl border border-gray-200">
+            <table className="w-full text-xs">
+              <thead className="sticky top-0 bg-indigo-600 text-white text-xs z-10">
                 <tr>
                   <th className="border-r border-white px-2 py-2 text-left font-bold">Status</th>
                   <th className="border-r border-white px-2 py-2 text-center font-bold">Planned</th>
@@ -1705,7 +1824,7 @@ export function PlanningScenarioBuilder() {
 
                   return (
                     <>
-                      <tr key={statusCategory} className={getStatusColor(statusCategory)}>
+                      <tr key={statusCategory} className="bg-gray-100">
                         <td colSpan={12} className="px-2 py-1 font-bold border-b-2 border-gray-800">
                           {statusCategory} ({categorySchedules.length})
                       </td>
@@ -1713,7 +1832,13 @@ export function PlanningScenarioBuilder() {
                       {categorySchedules.map(aircraft => (
                         <tr key={aircraft.id} className={`${getStatusColor(aircraft.status_category)} border-b border-gray-300`}>
                           <td className="border-r border-gray-300 px-2 py-1 text-center">
-                            <span className={`inline-block px-2 py-0.5 text-[10px] font-semibold rounded ${getStatusBadgeColor(aircraft.status_category)}`}>
+                          <span className={`px-3 py-1 rounded-full text-[11px] font-semibold ${
+                            aircraft.status_category === 'Ongoing'
+                              ? 'bg-blue-100 text-blue-700'
+                              : aircraft.status_category === 'Upcoming'
+                              ? 'bg-purple-100 text-purple-700'
+                              : 'bg-emerald-100 text-emerald-700'
+                          }`}>
                               {aircraft.status_category}
                             </span>
                           </td>
@@ -1731,7 +1856,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.aircraft_reg}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'aircraft_reg', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                               disabled={aircraft.is_from_db}
                           />
                         </td>
@@ -1740,7 +1865,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.customer}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'customer', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                               disabled={aircraft.is_from_db}
                           />
                         </td>
@@ -1749,7 +1874,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.fleet}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'fleet', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                               disabled={aircraft.is_from_db}
                           />
                         </td>
@@ -1758,7 +1883,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.check_type}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'check_type', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                               disabled={aircraft.is_from_db}
                           />
                         </td>
@@ -1767,7 +1892,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.induct_date}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'induct_date', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                             placeholder="YYYY-MM-DD"
                               disabled={aircraft.is_from_db}
                           />
@@ -1777,7 +1902,7 @@ export function PlanningScenarioBuilder() {
                             type="text"
                             value={aircraft.ets_date}
                             onChange={(e) => updateAircraftRow(aircraft.id, 'ets_date', e.target.value)}
-                              className="w-full px-1 py-0.5 bg-transparent border border-gray-300 rounded text-xs"
+                            className="w-full px-2 py-1 bg-white border border-gray-300 rounded-md text-xs focus:ring-2 focus:ring-indigo-400"
                             placeholder="YYYY-MM-DD"
                               disabled={aircraft.is_from_db}
                           />
@@ -1787,7 +1912,7 @@ export function PlanningScenarioBuilder() {
                             type="number"
                               value={aircraft.min_engineers}
                               onChange={(e) => updateAircraftRow(aircraft.id, 'min_engineers', parseInt(e.target.value) || 0)}
-                              className="w-14 px-1 py-0.5 bg-white border-2 border-blue-500 rounded text-center font-bold text-xs"
+                              className="w-12 py-1 rounded-lg text-center text-xs font-semibold border-2 border-blue-400"
                             />
                         </td>
                         <td className="border-r border-gray-300 px-2 py-1 text-center">
@@ -1801,7 +1926,7 @@ export function PlanningScenarioBuilder() {
                           <td className="border-r border-gray-300 px-2 py-1 text-center">
                             <button
                               onClick={() => openDaywisePlanModal(aircraft)}
-                              className="text-blue-600 hover:text-blue-800 relative"
+                              className="p-2 rounded-lg hover:bg-indigo-50 text-indigo-600"
                               title="Open daywise planning"
                             >
                               <Calendar size={14} />
@@ -1813,7 +1938,7 @@ export function PlanningScenarioBuilder() {
                         <td className="px-2 py-1 text-center">
                           <button
                             onClick={() => deleteAircraftRow(aircraft.id)}
-                            className="text-red-600 hover:text-red-800"
+                            className="p-2 rounded-lg hover:bg-red-50 text-red-600"
                             title="Remove from scenario"
                           >
                             <Trash2 size={14} />
@@ -2162,129 +2287,6 @@ export function PlanningScenarioBuilder() {
                 <Save size={16} />
                 Save Plan
               </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Settings Popup - Active Scenario */}
-      {showSettingsPopup && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
-
-            {/* Top Accent */}
-            <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
-
-            {/* Header */}
-            <div className="px-6 pt-6 pb-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-teal-700">
-                  Active Scenario
-                </h2>
-                <button
-                  onClick={() => setShowSettingsPopup(false)}
-                  className="text-gray-400 hover:text-gray-600"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <p className="text-sm text-gray-500 mt-1">
-                Select and activate a planning scenario
-              </p>
-            </div>
-
-            {/* Content */}
-            <div className="px-6 pb-6">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Select Scenario to Activate
-              </label>
-
-              <div className="relative mb-6">
-                <select
-                  value={scenarioName}
-                  onChange={(e) => {
-                    const selectedName = e.target.value;
-                    setScenarioName(selectedName);
-                    // Find and select the scenario
-                    const scenario = savedScenarios.find(s => s.scenario_name === selectedName);
-                    if (scenario) {
-                      setSelectedScenarioId(scenario.id);
-                    }
-                  }}
-                  className="w-full h-11 px-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-                >
-                  <option value="" disabled>
-                    -- Select a scenario --
-                  </option>
-                  {savedScenarios.map((scenario) => (
-                    <option key={scenario.id} value={scenario.scenario_name}>
-                      {scenario.scenario_name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Current Active indicator */}
-              {dbActiveScenario && (
-                <div className="mb-4 text-sm text-gray-600">
-                  Current Active: <span className="font-semibold text-emerald-600">{dbActiveScenario}</span>
-                </div>
-              )}
-
-              {/* Set Active Button */}
-              <div className="flex justify-center">
-                <button
-                  onClick={async () => {
-                    if (!scenarioName.trim()) return;
-
-                    try {
-                      // 1. Deactivate all existing active scenarios in DB
-                      await supabase
-                        .from('scenario_active_state')
-                        .update({ isactive: false, updated_at: new Date().toISOString() })
-                        .eq('isactive', true);
-
-                      // 2. Activate the selected scenario in DB (upsert)
-                      const { error } = await supabase
-                        .from('scenario_active_state')
-                        .upsert({
-                          scenario_name: scenarioName,
-                          isactive: true,
-                          updated_at: new Date().toISOString(),
-                        }, { onConflict: 'scenario_name' });
-
-                      if (error) {
-                        console.error('Error setting active scenario:', error);
-                        alert('Failed to set active scenario');
-                        return;
-                      }
-
-                      console.log('[Scenario] Set active in DB:', scenarioName);
-                      setDbActiveScenario(scenarioName);
-                      setShowSettingsPopup(false);
-
-                      // Small delay to ensure DB transaction is committed before reload
-                      await new Promise(resolve => setTimeout(resolve, 500));
-
-                      // Reload the page to reflect the new active scenario
-                      window.location.hash = 'scenario-builder';
-                      window.location.reload();
-                    } catch (err) {
-                      console.error('Error setting active scenario:', err);
-                      alert('Failed to set active scenario');
-                    }
-                  }}
-                  disabled={!scenarioName.trim()}
-                  className={`px-8 py-3 rounded-xl font-semibold transition-all flex items-center gap-2 ${
-                    !scenarioName.trim()
-                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-teal-500 to-emerald-500 text-white hover:from-teal-600 hover:to-emerald-600 shadow-lg'
-                  }`}
-                >
-                  <Play size={18} />
-                  Set Active
-                </button>
-              </div>
             </div>
           </div>
         </div>

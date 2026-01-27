@@ -939,11 +939,11 @@ export function WorkforcePlanning() {
           newMap.set(cellKey, result);
           return newMap;
         });
-        setCellOverrides(prev => {
-          const newMap = new Map(prev);
-          newMap.set(cellKey, { displayValue: trimmedValue, isNoShow: trimmedValue === 'NO SHOW' });
-          return newMap;
-        });
+        // setCellOverrides(prev => {
+        //   const newMap = new Map(prev);
+        //   newMap.set(cellKey, { displayValue: trimmedValue, isNoShow: trimmedValue === 'NO SHOW' });
+        //   return newMap;
+        // });
         setEditModalOpen(false);
         setEditingCell(null);
         setEditValue('');
@@ -977,11 +977,11 @@ export function WorkforcePlanning() {
           newMap.delete(cellKey);
           return newMap;
         });
-        setCellOverrides(prev => {
-          const newMap = new Map(prev);
-          newMap.delete(cellKey);
-          return newMap;
-        });
+        // setCellOverrides(prev => {
+        //   const newMap = new Map(prev);
+        //   newMap.delete(cellKey);
+        //   return newMap;
+        // });
       }
     } catch (err) {
       console.error('[RosterEdit] Revert error:', err);
@@ -2938,13 +2938,132 @@ export function WorkforcePlanning() {
                   }
                 </span>
                 {/* Settings Icon */}
-                <button
-                  className="p-2 hover:bg-slate-200 rounded-full transition-colors"
-                  onClick={() => setShowSettingsPopup(true)}
-                  title="Active Scenario Settings"
-                >
-                  <Settings className="w-5 h-5 text-slate-600" />
-                </button>
+                  <div className="relative">
+                    <button
+                      className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+                      onClick={() => setShowSettingsPopup(true)}
+                      title="Active Scenario Settings"
+                    >
+                      <Settings className="w-5 h-5 text-slate-600" />
+                    </button>
+                    {/* SETTINGS POPUP - Active Scenario */}
+                    {showSettingsPopup && (
+                      <div className="absolute right-0 mt-3 z-50">
+                        <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
+                        {/* Top Accent */}
+                        <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
+
+                          {/* Header */}
+                          <div className="px-6 pt-6 pb-3">
+                            <div className="flex items-center justify-between">
+                              <h2 className="text-2xl font-bold text-teal-700">
+                                Active Scenario
+                              </h2>
+                              <button
+                                onClick={() => setShowSettingsPopup(false)}
+                                className="text-gray-400 hover:text-gray-600"
+                              >
+                                <X size={20} />
+                              </button>
+                            </div>
+                            <p className="text-sm text-gray-500 mt-1">
+                              Configure and manage your active planning scenario
+                            </p>
+                          </div>
+
+                          {/* Content */}
+                          <div className="px-6 pb-6">
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
+                              Current Active Scenario
+                            </label>
+
+                            <div className="relative mb-6">
+                              <select
+                                value={activeScenario}
+                                onChange={(e) => setActiveScenario(e.target.value)}
+                                className="w-full h-11 px-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                              >
+                                <option value="" disabled>
+                                  -- Select a scenario --
+                                </option>
+                                {savedScenarios.map((scenario) => (
+                                  <option key={scenario.id} value={scenario.id}>
+                                    {scenario.source === 'ai' ? '🤖 ' : ''}{scenario.scenario_name} {scenario.status === 'completed' ? '✓' : scenario.status === 'failed' ? '✗' : scenario.status === 'draft' ? '📝' : scenario.status === 'legacy' ? '📋' : ''}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Set Active Button */}
+                            <div className="flex justify-center">
+                              <button
+                                onClick={async () => {
+                                  if (!activeScenario) return;
+
+                                  // Find the scenario to get its name
+                                  const scenario = savedScenarios.find(s => s.id === activeScenario);
+                                  if (!scenario) return;
+
+                                  setIsLoadingScenario(true);
+                                  try {
+                                    // 1. Deactivate all existing active scenarios in DB
+                                    await supabase
+                                      .from('scenario_active_state')
+                                      .update({ isactive: false, updated_at: new Date().toISOString() })
+                                      .eq('isactive', true);
+
+                                    // 2. Activate the selected scenario in DB (upsert)
+                                    const { error } = await supabase
+                                      .from('scenario_active_state')
+                                      .upsert({
+                                        scenario_name: scenario.scenario_name,
+                                        isactive: true,
+                                        updated_at: new Date().toISOString(),
+                                      }, { onConflict: 'scenario_name' });
+
+                                    if (error) {
+                                      console.error('Error setting active scenario:', error);
+                                      alert('Failed to set active scenario');
+                                      setIsLoadingScenario(false);
+                                      return;
+                                    }
+
+                                    console.log('[Scenario] Set active in DB:', scenario.scenario_name);
+
+                                    // 3. Reload the page to reflect the new active scenario
+                                    // Set hash to preserve current tab (Workforce Planning = daily-planning)
+                                    window.location.hash = 'daily-planning';
+                                    window.location.reload();
+                                  } catch (err) {
+                                    console.error('Error setting active scenario:', err);
+                                    alert('Failed to set active scenario');
+                                    setIsLoadingScenario(false);
+                                  }
+                                }}
+                                disabled={!activeScenario || isLoadingScenario}
+                                className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold shadow-md transition ${activeScenario && !isLoadingScenario
+                                    ? 'bg-teal-500 hover:bg-teal-600 text-white cursor-pointer'
+                                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                                  }`}
+                              >
+                                {isLoadingScenario ? (
+                                  <>
+                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                    Loading...
+                                  </>
+                                ) : (
+                                  <>
+                                    <Play className="w-4 h-4" />
+                                    Set Active
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
               </div>
 
               {/* REPLAN BUTTON - Simple button that opens side panel */}
@@ -3278,7 +3397,7 @@ export function WorkforcePlanning() {
         </div>
 
         {/* Spacer for search results info and dropdowns */}
-        <div className="h-16"></div>
+        <div className="h-10"></div>
 
         {/* Grid Container */}
         <div className="overflow-hidden">
@@ -4295,10 +4414,10 @@ export function WorkforcePlanning() {
                             return (
                               <div
                                 key={bayNum}
-                                className={`flex border-b border-gray-300 h-8 ${
+                                className={`flex h-8 ${
                                   isRowYellowHighlighted
-                                    ? 'bg-yellow-200 ring-2 ring-yellow-400 ring-inset'
-                                    : rowIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
+                                    && 'bg-yellow-200 ring-2 ring-yellow-400 ring-inset'
+                                    // : rowIdx % 2 === 0 ? 'bg-white' : 'bg-gray-50'
                                 }`}
                               >
                                 {filteredDateRange.map((date, idx) => {
@@ -4574,6 +4693,7 @@ export function WorkforcePlanning() {
               <button
                 onClick={() => {
                   setShowAlertDetails(false);
+                  window.location.hash = 'daily-planning';
                   window.location.reload();  // Reload to re-fetch data from DB
                 }}
                 className="p-2 hover:bg-white/20 rounded-lg transition-colors"
@@ -4930,14 +5050,14 @@ export function WorkforcePlanning() {
       />
 
       {/* SETTINGS POPUP - Active Scenario */}
-      {showSettingsPopup && (
+      {/* {showSettingsPopup && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
-          <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
-            {/* Top Accent */}
-            <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
+          <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden"> */}
+      {/* Top Accent */}
+      {/* <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" /> */}
 
-            {/* Header */}
-            <div className="px-6 pt-6 pb-3">
+      {/* Header */}
+      {/* <div className="px-6 pt-6 pb-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-2xl font-bold text-teal-700">
                   Active Scenario
@@ -4952,10 +5072,10 @@ export function WorkforcePlanning() {
               <p className="text-sm text-gray-500 mt-1">
                 Configure and manage your active planning scenario
               </p>
-            </div>
+            </div> */}
 
-            {/* Content */}
-            <div className="px-6 pb-6">
+      {/* Content */}
+      {/* <div className="px-6 pb-6">
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Current Active Scenario
               </label>
@@ -4975,10 +5095,10 @@ export function WorkforcePlanning() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
 
-              {/* Set Active Button */}
-              <div className="flex justify-center">
+      {/* Set Active Button */}
+      {/* <div className="flex justify-center">
                 <button
                   onClick={async () => {
                     if (!activeScenario) return;
@@ -5046,19 +5166,19 @@ export function WorkforcePlanning() {
             </div>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* ROSTER EDIT MODAL */}
       {editModalOpen && editingCell && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
           <div className="w-[400px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
             {/* Top Accent - Red to indicate editing */}
-            <div className="h-1 bg-gradient-to-r from-red-400 to-red-600" />
+            <div className="h-1 bg-gradient-to-r from-blue-400 to-blue-600" />
 
             {/* Header */}
             <div className="px-6 pt-6 pb-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-red-700 flex items-center gap-2">
+                <h2 className="text-xl font-bold text-blue-700 flex items-center gap-2">
                   <Pencil className="w-5 h-5" />
                   Edit Roster Cell
                 </h2>
@@ -5093,7 +5213,7 @@ export function WorkforcePlanning() {
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value.toUpperCase())}
                 placeholder="Enter new value (e.g., AL, DO, tail number)"
-                className="w-full h-11 px-4 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-500 uppercase"
+                className="w-full h-11 px-4 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase"
                 autoFocus
               />
 
@@ -5146,7 +5266,7 @@ export function WorkforcePlanning() {
                 <button
                   onClick={handleSaveEdit}
                   disabled={isEditSaving || !editValue.trim()}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isEditSaving ? (
                     <>

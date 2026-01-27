@@ -1373,7 +1373,7 @@ export default function VisitDetails({
                   paginatedVisits.map((visit, idx) => (
                     <tr 
                       key={visit.id} 
-                      className={`${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} hover:bg-blue-50 cursor-pointer`}
+                      className={`${idx % 2 === 0 ? 'bg-white' : 'bg-gray-100'} hover:bg-blue-50 cursor-pointer`}
                       onClick={() => handleViewEdit(visit)}
                     >
                       <td className="px-4 py-3 font-medium border-2 border-gray-800">{visit.id}</td>
@@ -1391,8 +1391,8 @@ export default function VisitDetails({
                       <td className="px-4 py-3 text-center border-2 border-gray-800">
                         <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
                           visit.status === 'Upcoming' ? 'bg-blue-100 text-blue-800' :
-                          visit.status === 'Ongoing' ? 'bg-green-100 text-green-800' :
-                          'bg-gray-100 text-gray-800'
+                          visit.status === 'Ongoing' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-green-100 text-green-800'
                         }`}>
                           {visit.status}
                         </span>
