@@ -2807,7 +2807,7 @@ export function WorkforcePlanning() {
       {/* ================================================================== */}
       {/* UTILIZATION KPI CARDS */}
       {/* ================================================================== */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Week-to-Date Utilization */}
         <div className="bg-white border-2 border-gray-200 rounded-xl p-6 shadow-soft">
           <div className="flex items-center justify-between mb-4">
@@ -2912,211 +2912,202 @@ export function WorkforcePlanning() {
       <div className="bg-white border-2 border-gray-800 rounded-lg shadow-lg overflow-hidden">
         {/* Header with Title, KPIs, and Date Selector */}
         <div className="bg-gradient-to-r from-slate-100 to-slate-50 border-b-2 border-gray-800 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 md:gap-0">
             {/* Title with Settings Icon */}
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-bold text-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:gap-3 gap-2">
+              <h2 className="text-lg sm:text-xl font-bold text-slate-800">
                 Assignments & Roster Plan
               </h2>
-              {/* Active Scenario Badge */}
-            </div>
-
-            {/* Date Selector */}
-            <div className="flex items-center gap-6">
-              <div className="flex items-center gap-2">
-                {/* Active Scenario Badge - Shows scenario name from DB */}
-                <span className={`text-sm font-semibold px-3 py-1.5 rounded-full border ${
+            {/* Active Scenario Badge */}
+            <span className={`text-sm font-semibold px-3 py-1.5 rounded-full border ${
                   activeScenarioName || activeScenario
                     ? 'text-emerald-700 bg-emerald-100 border-emerald-300'
                     : 'text-slate-600 bg-slate-100 border-slate-300'
                 }`}>
-                  {activeScenarioName
-                    ? `Active Scenario: ${activeScenarioName}`
-                    : activeScenario
-                      ? `Active Scenario: ${savedScenarios.find(s => s.id === activeScenario)?.scenario_name || activeScenario}`
-                      : 'No Scenario Selected'
+                {activeScenarioName
+                  ? `Active Scenario: ${activeScenarioName}`
+                  : activeScenario
+                    ? `Active Scenario: ${
+                        savedScenarios.find((s) => s.id === activeScenario)?.scenario_name || activeScenario}`
+                    : 'No Scenario Selected'
                   }
-                </span>
-                {/* Settings Icon */}
-                  <div className="relative">
-                    <button
-                      className="p-2 hover:bg-slate-200 rounded-full transition-colors"
-                      onClick={() => setShowSettingsPopup(true)}
-                      title="Active Scenario Settings"
-                    >
-                      <Settings className="w-5 h-5 text-slate-600" />
-                    </button>
-                    {/* SETTINGS POPUP - Active Scenario */}
-                    {showSettingsPopup && (
-                      <div className="absolute right-0 mt-3 z-50">
-                        <div className="w-[420px] rounded-2xl bg-white shadow-xl border border-gray-200 overflow-hidden">
-                        {/* Top Accent */}
-                        <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
+              </span>
 
-                          {/* Header */}
-                          <div className="px-6 pt-6 pb-3">
-                            <div className="flex items-center justify-between">
-                              <h2 className="text-2xl font-bold text-teal-700">
-                                Active Scenario
-                              </h2>
-                              <button
-                                onClick={() => setShowSettingsPopup(false)}
-                                className="text-gray-400 hover:text-gray-600"
-                              >
-                                <X size={20} />
-                              </button>
-                            </div>
-                            <p className="text-sm text-gray-500 mt-1">
-                              Configure and manage your active planning scenario
-                            </p>
-                          </div>
+              {/* Settings Icon */}
+              <div className="relative">
+                <button
+                  className="p-2 hover:bg-slate-200 rounded-full transition-colors"
+                  onClick={() => setShowSettingsPopup(true)}
+                  title="Active Scenario Settings"
+                >
+                  <Settings className="w-5 h-5 text-slate-600" />
+                </button>
 
-                          {/* Content */}
-                          <div className="px-6 pb-6">
-                            <label className="block text-sm font-semibold text-gray-700 mb-2">
-                              Current Active Scenario
-                            </label>
+              {/* SETTINGS POPUP */}
+              {showSettingsPopup && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center
+                                lg:absolute lg:inset-auto lg:right-0 lg:top-full lg:mt-3
+                                lg:flex lg:items-start lg:justify-end">
+                  <div className="w-[92vw] sm:w-[420px] max-w-[420px] max-h-[85vh]
+                                  rounded-2xl bg-white border border-gray-200 shadow-xl overflow-y-auto relative">
+                    {/* Top Accent */}
+                    <div className="h-1 bg-gradient-to-r from-emerald-400 to-blue-500" />
 
-                            <div className="relative mb-6">
-                              <select
-                                value={activeScenario}
-                                onChange={(e) => setActiveScenario(e.target.value)}
-                                className="w-full h-11 px-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
-                              >
-                                <option value="" disabled>
-                                  -- Select a scenario --
-                                </option>
-                                {savedScenarios.map((scenario) => (
-                                  <option key={scenario.id} value={scenario.id}>
-                                    {scenario.source === 'ai' ? '🤖 ' : ''}{scenario.scenario_name} {scenario.status === 'completed' ? '✓' : scenario.status === 'failed' ? '✗' : scenario.status === 'draft' ? '📝' : scenario.status === 'legacy' ? '📋' : ''}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-
-                            {/* Set Active Button */}
-                            <div className="flex justify-center">
-                              <button
-                                onClick={async () => {
-                                  if (!activeScenario) return;
-
-                                  // Find the scenario to get its name
-                                  const scenario = savedScenarios.find(s => s.id === activeScenario);
-                                  if (!scenario) return;
-
-                                  setIsLoadingScenario(true);
-                                  try {
-                                    // 1. Deactivate all existing active scenarios in DB
-                                    await supabase
-                                      .from('scenario_active_state')
-                                      .update({ isactive: false, updated_at: new Date().toISOString() })
-                                      .eq('isactive', true);
-
-                                    // 2. Activate the selected scenario in DB (upsert)
-                                    const { error } = await supabase
-                                      .from('scenario_active_state')
-                                      .upsert({
-                                        scenario_name: scenario.scenario_name,
-                                        isactive: true,
-                                        updated_at: new Date().toISOString(),
-                                      }, { onConflict: 'scenario_name' });
-
-                                    if (error) {
-                                      console.error('Error setting active scenario:', error);
-                                      alert('Failed to set active scenario');
-                                      setIsLoadingScenario(false);
-                                      return;
-                                    }
-
-                                    console.log('[Scenario] Set active in DB:', scenario.scenario_name);
-
-                                    // 3. Reload the page to reflect the new active scenario
-                                    // Set hash to preserve current tab (Workforce Planning = daily-planning)
-                                    window.location.hash = 'daily-planning';
-                                    window.location.reload();
-                                  } catch (err) {
-                                    console.error('Error setting active scenario:', err);
-                                    alert('Failed to set active scenario');
-                                    setIsLoadingScenario(false);
-                                  }
-                                }}
-                                disabled={!activeScenario || isLoadingScenario}
-                                className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold shadow-md transition ${activeScenario && !isLoadingScenario
-                                    ? 'bg-teal-500 hover:bg-teal-600 text-white cursor-pointer'
-                                    : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                  }`}
-                              >
-                                {isLoadingScenario ? (
-                                  <>
-                                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                                    Loading...
-                                  </>
-                                ) : (
-                                  <>
-                                    <Play className="w-4 h-4" />
-                                    Set Active
-                                  </>
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
+                    {/* Header */}
+                    <div className="px-6 pt-5 pb-3 sm:pt-6">
+                      <div className="flex items-center justify-between">
+                        <h2 className="text-xl sm:text-2xl font-bold text-teal-700">Active Scenario</h2>
+                        <button
+                          onClick={() => setShowSettingsPopup(false)}
+                          className="text-gray-400 hover:text-gray-600"
+                        >
+                          <X size={20} />
+                        </button>
                       </div>
-                    )}
+                      <p className="text-sm text-gray-500 mt-1">
+                        Configure and manage your active planning scenario
+                      </p>
+                    </div>
+
+                    {/* Content */}
+                    <div className="px-6 pb-6">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
+                        Current Active Scenario
+                      </label>
+
+                      <div className="relative mb-6">
+                        <select
+                          value={activeScenario}
+                          onChange={(e) => setActiveScenario(e.target.value)}
+                          className="w-full h-11 px-4 pr-10 rounded-xl border border-gray-300 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        >
+                          <option value="" disabled>
+                            -- Select a scenario --
+                          </option>
+                          {savedScenarios.map((scenario) => (
+                            <option key={scenario.id} value={scenario.id}>
+                              {scenario.source === 'ai' ? '🤖 ' : ''}
+                              {scenario.scenario_name}{' '}
+                              {scenario.status === 'completed'
+                                ? '✓'
+                                : scenario.status === 'failed'
+                                ? '✗'
+                                : scenario.status === 'draft'
+                                ? '📝'
+                                : scenario.status === 'legacy'
+                                ? '📋'
+                                : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="flex justify-center">
+                        <button
+                          onClick={async () => {
+                            if (!activeScenario) return;
+                            const scenario = savedScenarios.find((s) => s.id === activeScenario);
+                            if (!scenario) return;
+
+                            setIsLoadingScenario(true);
+                            try {
+                              await supabase
+                                .from('scenario_active_state')
+                                .update({ isactive: false, updated_at: new Date().toISOString() })
+                                .eq('isactive', true);
+
+                              const { error } = await supabase
+                                .from('scenario_active_state')
+                                .upsert(
+                                  {
+                                    scenario_name: scenario.scenario_name,
+                                    isactive: true,
+                                    updated_at: new Date().toISOString(),
+                                  },
+                                  { onConflict: 'scenario_name' }
+                                );
+
+                              if (error) throw error;
+
+                              window.location.hash = 'daily-planning';
+                              window.location.reload();
+                            } catch (err) {
+                              console.error('Error:', err);
+                              alert('Failed to set active scenario');
+                              setIsLoadingScenario(false);
+                            }
+                          }}
+                          disabled={!activeScenario || isLoadingScenario}
+                          className={`flex items-center gap-2 px-6 py-3 rounded-full font-semibold shadow-md transition ${
+                            activeScenario && !isLoadingScenario
+                              ? 'bg-teal-500 hover:bg-teal-600 text-white cursor-pointer'
+                              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          }`}
+                        >
+                          {isLoadingScenario ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                              Loading...
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-4 h-4" />
+                              Set Active
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
                   </div>
-              </div>
-
-              {/* REPLAN BUTTON - Simple button that opens side panel */}
-              <button
-                onClick={() => {
-                  console.log('[WorkforcePlanning] Replan button clicked, setting showReplanModal to true');
-                  setShowReplanModal(true);
-                }}
-                className="flex items-center gap-2 bg-teal-500 text-white hover:bg-teal-600 rounded-lg px-4 py-2 font-semibold text-sm transition-colors shadow-md"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Replan</span>
-              </button>
-
-              {/* Date Navigation */}
-              <div className="flex items-center gap-2 bg-white rounded-lg px-2 py-1 shadow-sm border border-slate-200">
-                <button
-                  onClick={() => navigateDate('prev')}
-                  className="p-1 hover:bg-slate-100 rounded transition-colors"
-                  disabled={dateRange.indexOf(selectedDate) === 0}
-                >
-                  <ChevronLeft size={20} className="text-slate-600" />
-                </button>
-
-                <div className="relative">
-                  <select
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    className="appearance-none px-4 py-2 pr-8 border-0 font-semibold text-slate-700 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 rounded"
-                  >
-                    {dateOptions.map(opt => (
-                      <option
-                        key={opt.value}
-                        value={opt.value}
-                        className={opt.isCurrent ? 'font-bold' : ''}
-                      >
-                        {opt.label} {opt.isCurrent ? '(Today)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 </div>
-
-                <button
-                  onClick={() => navigateDate('next')}
-                  className="p-1 hover:bg-slate-100 rounded transition-colors"
-                  disabled={dateRange.indexOf(selectedDate) === dateRange.length - 1}
-                >
-                  <ChevronRight size={20} className="text-slate-600" />
-                </button>
-              </div>
+              )}
             </div>
           </div>
+
+          {/* Right: Replan + Date Navigation */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4 md:gap-6">
+            <button
+              onClick={() => setShowReplanModal(true)}
+              className="flex items-center gap-2 bg-teal-500 text-white hover:bg-teal-600 rounded-lg px-3 sm:px-4 py-2 font-semibold text-sm transition-colors shadow-md"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>Replan</span>
+            </button>
+
+            <div className="flex items-center gap-1 sm:gap-2 bg-white rounded-lg px-2 py-1 shadow-sm border border-slate-200 flex-wrap">
+              <button
+                onClick={() => navigateDate('prev')}
+                className="p-1 hover:bg-slate-100 rounded transition-colors"
+                disabled={dateRange.indexOf(selectedDate) === 0}
+              >
+                <ChevronLeft size={20} className="text-slate-600" />
+              </button>
+
+              <div className="relative">
+                <select
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                  className="appearance-none px-3 sm:px-4 py-1 sm:py-2 pr-8 border-0 font-semibold text-slate-700 bg-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400 rounded"
+                >
+                  {dateOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value} className={opt.isCurrent ? 'font-bold' : ''}>
+                      {opt.label} {opt.isCurrent ? '(Today)' : ''}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-1 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              </div>
+
+              <button
+                onClick={() => navigateDate('next')}
+                className="p-1 hover:bg-slate-100 rounded transition-colors"
+                disabled={dateRange.indexOf(selectedDate) === dateRange.length - 1}
+              >
+                <ChevronRight size={20} className="text-slate-600" />
+              </button>
+            </div>
+          </div>
+        </div>
 
           {/* ================================================================== */}
           {/* ALERTS PANEL */}

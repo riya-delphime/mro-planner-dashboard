@@ -1436,22 +1436,22 @@ export default function VisitDetails({
           {/* Pagination Controls */}
           {totalPages > 1 && (
             <div className="p-4 border-t-2 border-gray-300">
-              <div className="flex items-center justify-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-center gap-3">
                 <button
                   onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-2 border-2 border-gray-300 rounded font-medium hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="px-4 py-2 sm:px-3 border-2 border-gray-300 rounded font-medium hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors w-full sm:w-auto"
                 >
                   Previous
                 </button>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 overflow-x-auto sm:overflow-visible max-w-full px-1">
                   {getPageNumbers().map((page, index) => (
                     typeof page === 'number' ? (
                       <button
                         key={index}
                         onClick={() => setCurrentPage(page)}
-                        className={`w-10 h-10 rounded font-medium transition-colors ${
+                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded font-medium transition-colors ${
                           currentPage === page
                             ? 'bg-blue-600 text-white border-2 border-blue-600'
                             : 'border-2 border-gray-300 hover:bg-gray-100'
@@ -1475,7 +1475,7 @@ export default function VisitDetails({
               </div>
 
               {/* Results Count */}
-              <div className="text-sm text-gray-600 text-center mt-2">
+              <div className="text-xs sm:text-sm text-gray-600 text-center mt-3 px-2">
                 Showing {startIndex + 1}-{Math.min(endIndex, filteredAndSortedVisits.length)} of {filteredAndSortedVisits.length} visits
                 {filteredAndSortedVisits.length !== visits.length && ` (filtered from ${visits.length} total)`}
               </div>

@@ -205,7 +205,7 @@ function App() {
 
       <div className="max-w-[1800px] mx-auto px-8 py-6">
         <div className="glass-effect rounded-2xl shadow-soft-lg mb-6 overflow-hidden border border-white/20">
-          <div className="flex bg-gradient-to-r from-slate-50 to-slate-100">
+          <div className="flex flex-col md:flex-row bg-gradient-to-r from-slate-50 to-slate-100">
             <button
               onClick={() => setActiveTab('executive-overview')}
               className={`flex-1 px-6 py-4 font-semibold text-base transition-all relative group ${

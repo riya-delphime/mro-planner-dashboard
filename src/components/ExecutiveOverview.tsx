@@ -322,17 +322,23 @@ export function ExecutiveOverview() {
     <div className="space-y-6">
       {/* Header with Dimension Filter */}
       <div className="glass-effect rounded-2xl p-6 shadow-soft-lg border border-white/20">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-6">
+          <h2 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
             Executive Overview Dashboard
           </h2>
-          <div className="flex items-center gap-3">
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
             <label className="font-semibold text-sm text-slate-600">Break down by:</label>
-            <div className="relative">
+
+            <div className="relative w-full sm:w-auto">
               <select
                 value={selectedDimension}
                 onChange={(e) => setSelectedDimension(e.target.value)}
-                className="appearance-none px-4 py-2 pr-10 border-2 border-slate-200 rounded-xl font-semibold text-slate-700 bg-white hover:border-blue-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all cursor-pointer"
+                className="w-full sm:w-auto appearance-none px-4 py-2 pr-10
+                  border-2 border-slate-200 rounded-xl font-semibold
+                  text-slate-700 bg-white hover:border-blue-400
+                  focus:border-blue-500 focus:ring-2 focus:ring-blue-200
+                  transition-all cursor-pointer"
               >
                 {availableDimensions.map(dim => (
                   <option key={dim} value={dim}>
@@ -346,7 +352,7 @@ export function ExecutiveOverview() {
         </div>
 
         {/* KPI Summary Cards */}
-        <div className="grid grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
           <div className="bg-gradient-to-br from-blue-500 to-cyan-500 rounded-2xl p-6 shadow-soft-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
             <div className="flex items-center gap-2 mb-3">
               <BarChart3 className="w-6 h-6 text-white/90" />
@@ -394,7 +400,7 @@ export function ExecutiveOverview() {
       </div>
 
       {/* KPI Charts - Row 1 */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Aircraft Completed Chart */}
         <div className="glass-effect rounded-2xl shadow-soft-lg border border-white/20 overflow-hidden">
           <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white p-4 font-bold text-lg">
@@ -455,7 +461,7 @@ export function ExecutiveOverview() {
       </div>
 
       {/* KPI Charts - Row 2 */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Leave Days Chart */}
         <div className="glass-effect rounded-2xl shadow-soft-lg border border-white/20 overflow-hidden">
           <div className="bg-gradient-to-r from-amber-600 to-orange-600 text-white p-4 font-bold text-lg">
@@ -517,7 +523,7 @@ export function ExecutiveOverview() {
 
       {/* Training Renewals Section */}
       <div className="glass-effect rounded-2xl shadow-soft-lg border border-white/20 overflow-hidden">
-        <div className="bg-gradient-to-r from-rose-600 to-red-600 text-white p-4 flex items-center justify-between">
+      <div className="bg-gradient-to-r from-rose-600 to-red-600 text-white px-4 py-3 md:p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="flex items-center gap-3">
             <AlertTriangle className="w-7 h-7" />
             <span className="font-bold text-lg">Training Alerts</span>
@@ -540,10 +546,10 @@ export function ExecutiveOverview() {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-slate-200 bg-slate-50">
+        <div className="flex overflow-x-auto md:overflow-visible border-b border-slate-200 bg-slate-50">
           <button
             onClick={() => setTrainingAlertTab('alerts')}
-            className={`flex-1 px-6 py-3 text-sm font-semibold transition-all ${
+            className={`flex-shrink-0 md:flex-1 px-4 md:px-6 py-3 text-sm font-semibold transition-all whitespace-nowrap ${
               trainingAlertTab === 'alerts'
                 ? 'text-rose-600 border-b-2 border-rose-500 bg-white'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
@@ -561,7 +567,7 @@ export function ExecutiveOverview() {
           </button>
           <button
             onClick={() => setTrainingAlertTab('recommendations')}
-            className={`flex-1 px-6 py-3 text-sm font-semibold transition-all ${
+            className={`flex-shrink-0 md:flex-1 px-4 md:px-6 py-3 text-sm font-semibold transition-all whitespace-nowrap ${
               trainingAlertTab === 'recommendations'
                 ? 'text-amber-600 border-b-2 border-amber-500 bg-white'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
